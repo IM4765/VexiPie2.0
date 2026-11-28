@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101421" />
+  <title>VexilloPie — Flag colour intelligence</title>
+  <style>
+    :root { --bg:#0e111b; --panel:#151a28; --panel-2:#1b2232; --text:#f4f7fb; --muted:#9aa7bb; --line:#293247; --accent:#7df0c6; --accent-2:#8ea4ff; --danger:#ff7f91; --shadow:0 22px 60px #05070c66; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 10% 0%,#202a48 0,#0e111b 34%),var(--bg); color:var(--text); font:16px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { max-width:1420px; margin:auto; padding:24px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .mark { display:grid; place-items:center; width:44px; height:44px; border-radius:15px; background:conic-gradient(#ffce55 0 26%,#f26d7d 26% 46%,#61d2ff 46% 72%,#7df0c6 72%); color:#101421; font-weight:900; box-shadow:0 0 0 5px #ffffff0d; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:clamp(1.35rem,2vw,1.8rem); letter-spacing:-.03em; }
+    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.16em; font-size:.72rem; font-weight:800; }
+    .top-actions,.tabs,.mode-switch,.hint-row,.answer-grid,.atlas-tools,.legend { display:flex; gap:10px; flex-wrap:wrap; }
+    .top-actions { justify-content:flex-end; }
+    .btn,.chip,.tab { border:1px solid var(--line); background:#ffffff08; color:var(--text); border-radius:12px; padding:10px 13px; transition:.18s ease; }
+    .btn:hover,.chip:hover,.tab:hover { border-color:#6d7da0; background:#ffffff13; transform:translateY(-1px); }
+    .btn.primary,.tab.active { background:var(--accent); border-color:var(--accent); color:#08120f; font-weight:800; }
+    .btn.ghost { background:transparent; }
+    .tab { border-radius:999px; padding:9px 15px; }
+    .shell { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(340px,.7fr); gap:18px; }
+    .panel { background:linear-gradient(160deg,#1b2233e6,#121722f2); border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); }
+    .game { padding:26px; min-height:650px; display:flex; flex-direction:column; }
+    .game-head { display:flex; justify-content:space-between; align-items:flex-start; gap:15px; }
+    .round-meta { color:var(--muted); font-size:.92rem; }
+    .mode-switch { margin:22px 0 8px; }
+    .stage { display:grid; grid-template-columns:minmax(300px,.95fr) minmax(300px,1.05fr); align-items:center; gap:24px; flex:1; }
+    .chart-wrap { display:grid; place-items:center; min-height:350px; position:relative; }
+    .pie { width:min(38vw,360px); min-width:240px; aspect-ratio:1; border-radius:50%; position:relative; box-shadow:0 0 0 14px #ffffff07,0 18px 45px #0008; }
+    .pie::after { content:none; }
+    .pie.donut::after { content:""; position:absolute; inset:27%; border-radius:50%; background:var(--panel); box-shadow:inset 0 0 0 1px #ffffff0d; }
+    .chart-caption { position:absolute; z-index:2; text-align:center; width:130px; }
+    .chart-caption strong { display:block; font-size:1.2rem; }
+    .chart-caption span { color:var(--muted); font-size:.78rem; }
+    .question h2 { font-size:clamp(1.55rem,3vw,2.45rem); letter-spacing:-.04em; margin:8px 0 8px; }
+    .question p { color:var(--muted); max-width:52ch; }
+    .answer-grid { margin-top:22px; display:grid; grid-template-columns:1fr 1fr; }
+    .answer { min-height:56px; text-align:left; display:flex; align-items:center; gap:10px; padding:14px; border-radius:15px; border:1px solid var(--line); background:#ffffff08; color:var(--text); }
+    .answer:hover { background:#ffffff14; border-color:#7d8db0; }
+    .answer.correct { border-color:var(--accent); background:#7df0c61c; }
+    .answer.wrong { border-color:var(--danger); background:#ff7f911a; }
+    .answer small { color:var(--muted); margin-left:auto; }
+    .typing { display:flex; gap:10px; margin-top:22px; }
+    .typing input { flex:1; background:#0a0e17; border:1px solid var(--line); color:var(--text); border-radius:13px; padding:14px; outline:none; }
+    .typing input:focus { border-color:var(--accent-2); box-shadow:0 0 0 4px #8ea4ff1c; }
+    .hint-row { margin-top:22px; }
+    .hint-row .btn { font-size:.9rem; }
+    .legend { margin-top:20px; color:var(--muted); font-size:.84rem; }
+    .legend-item { display:flex; align-items:center; gap:7px; }
+    .swatch { width:12px; height:12px; border-radius:4px; border:1px solid #ffffff66; }
+    .side { padding:22px; display:flex; flex-direction:column; gap:18px; }
+    .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+    .stat { background:#ffffff08; border:1px solid var(--line); border-radius:15px; padding:13px; }
+    .stat strong { display:block; font-size:1.35rem; }
+    .stat span { color:var(--muted); font-size:.78rem; }
+    .notice { border:1px solid #8ea4ff55; background:#8ea4ff12; color:#dbe2ff; padding:13px; border-radius:14px; font-size:.9rem; }
+    .settings { display:grid; gap:12px; }
+    label { color:var(--muted); font-size:.88rem; display:grid; gap:7px; }
+    select { width:100%; border:1px solid var(--line); border-radius:12px; padding:11px; color:var(--text); background:#0d121d; }
+    .toggle { display:flex; justify-content:space-between; align-items:center; background:#ffffff08; border:1px solid var(--line); padding:11px 12px; border-radius:12px; color:var(--text); }
+    .toggle input { accent-color:var(--accent); width:18px; height:18px; }
+    .atlas { display:none; padding:24px; }
+    .atlas.open { display:block; }
+    .atlas-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-end; margin-bottom:18px; }
+    .atlas-tools input { min-width:230px; flex:1; background:#0b0f18; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:11px 13px; }
+    .country-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .country { background:#ffffff07; border:1px solid var(--line); border-radius:17px; padding:15px; transition:.18s ease; }
+    .country:hover { transform:translateY(-2px); border-color:#7181a5; }
+    .country-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .country h3 { font-size:1rem; }
+    .country p { color:var(--muted); font-size:.82rem; margin-top:4px; }
+    .country-flag { display:block; width:100%; height:92px; object-fit:contain; background:#0b0f18; border:1px solid var(--line); border-radius:12px; margin:12px 0; }
+    .mini-bars { display:flex; height:12px; border-radius:8px; overflow:hidden; margin:14px 0 10px; }
+    .mini-bars span { min-width:4px; }
+    .country button { width:100%; margin-top:10px; }
+    .modal-backdrop { position:fixed; inset:0; background:#02040aaa; display:none; place-items:center; padding:20px; z-index:5; }
+    .modal-backdrop.open { display:grid; }
+    .modal { width:min(560px,100%); background:#171d2b; border:1px solid var(--line); border-radius:22px; padding:24px; box-shadow:0 30px 80px #000b; }
+    .modal-head { display:flex; justify-content:space-between; gap:10px; }
+    .modal-body { margin-top:18px; display:grid; gap:15px; }
+    .facts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .fact { background:#ffffff08; padding:11px; border-radius:12px; }
+    .fact span { display:block; color:var(--muted); font-size:.75rem; }
+    footer { color:var(--muted); font-size:.78rem; text-align:center; margin:18px 0 4px; }
+    @media (max-width:900px) { .shell { grid-template-columns:1fr; } .stage { grid-template-columns:1fr; } .chart-wrap { min-height:280px; } .pie { width:min(72vw,330px); } }
+    @media (max-width:560px) { .app { padding:14px; } header { align-items:flex-start; } .top-actions .btn { padding:8px 10px; font-size:.86rem; } .game,.side,.atlas { padding:18px; } .answer-grid { grid-template-columns:1fr; } .typing { flex-direction:column; } .stat-grid { grid-template-columns:1fr 1fr 1fr; } .atlas-head { align-items:stretch; flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><div class="mark">VP</div><div><div class="eyebrow">Flag colour intelligence</div><h1>VexilloPie</h1></div></div>
+      <div class="top-actions"><button class="btn ghost" id="shareBtn">Share streak</button><button class="btn" id="menuBtn">Settings</button><button class="btn primary" id="newRoundBtn">New round</button></div>
+    </header>
+
+    <nav class="tabs" aria-label="Main navigation"><button class="tab active" data-view="game">Play</button><button class="tab" data-view="atlas">Atlas</button></nav>
+
+    <main id="gameView" class="shell">
+      <section class="panel game">
+        <div class="game-head"><div><div class="eyebrow">Round <span id="roundNo">01</span></div><div class="round-meta" id="roundMeta">Normal country ID · Verified starter set</div></div><div class="chip" id="scoreChip">0 correct</div></div>
+        <div class="mode-switch" aria-label="Game mode"><button class="tab active" data-mode="choice">Multiple choice</button><button class="tab" data-mode="typing">Typing</button></div>
+        <div class="stage">
+          <div class="chart-wrap"><div class="pie" id="pie"><div class="chart-caption"><strong id="chartLabel">?</strong><span>colour profile</span></div></div></div>
+          <div class="question"><div class="eyebrow">Which country is this?</div><h2 id="questionTitle">Read the flag profile.</h2><p id="questionHint">Choose the country whose flag matches the exact colour proportions shown above.</p><div id="answerArea"></div><div class="hint-row"><button class="btn" data-hint="fifty">50/50</button><button class="btn" data-hint="percent">Show percentages</button><button class="btn" data-hint="first">First letter</button><button class="btn" data-hint="practice">Practice pie</button></div><div class="legend" id="legend"></div></div>
+        </div>
+      </section>
+      <aside class="panel side">
+        <div><div class="eyebrow">Your run</div><h2>Keep the streak alive.</h2></div>
+        <div class="stat-grid"><div class="stat"><strong id="streak">0</strong><span>streak</span></div><div class="stat"><strong id="totalScore">0</strong><span>solved</span></div><div class="stat"><strong id="accuracy">—</strong><span>accuracy</span></div></div>
+        <div class="notice"><strong>Clean mode.</strong><br />Percentages stay hidden until you ask for the hint or solve the round.</div>
+        <div class="settings">
+          <label>Region<select id="region"><option value="all">All countries</option><option value="europe">Europe</option><option value="asia">Asia</option><option value="africa">Africa</option><option value="americas">Americas</option><option value="oceania">Oceania</option></select></label>
+          <label>Theme<select id="theme"><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="mint">Mint lab</option></select></label>
+          <label class="toggle">Colour-blind mode <input type="checkbox" id="colorblind" /></label>
+          <label class="toggle">Micro-slices under 2% <input type="checkbox" id="microSlices" checked /></label>
+        </div>
+        <button class="btn ghost" id="backBtn">Back to previous round</button>
+      </aside>
+    </main>
+
+    <section id="atlasView" class="panel atlas"><div class="atlas-head"><div><div class="eyebrow">197-country atlas</div><h2>Flags, facts, and colour profiles</h2><p class="round-meta">All 197 country entries and flag images are bundled locally for offline use. Verified profiles can appear in gameplay.</p></div><div class="atlas-tools"><input id="search" placeholder="Search countries…" aria-label="Search countries" /></div></div><div class="country-grid" id="countryGrid"></div></section>
+    <footer>VexilloPie is an offline-first prototype. Verified profiles are marked in the atlas.</footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><div class="eyebrow">Country atlas</div><h2 id="modalTitle">Country</h2></div><button class="btn" id="closeModal">Close</button></div><div class="modal-body"><img class="country-flag" id="modalFlag" alt="" /><div class="mini-bars" id="modalBars"></div><div class="facts" id="modalFacts"></div><div class="notice" id="modalNote"></div></div></div></div>
+
+  <script src="atlas-data.js"></script>
+  <script>
+    const playableCountries = [
+      {name:'France',capital:'Paris',region:'europe',verified:true,colors:[['Blue',33.33,'#1d4ed8'],['White',33.34,'#f8fafc'],['Red',33.33,'#ef4444']],languages:'French',currency:'Euro'},
+      {name:'Ireland',capital:'Dublin',region:'europe',verified:true,colors:[['Green',33.33,'#16a34a'],['White',33.34,'#f8fafc'],['Orange',33.33,'#f59e0b']],languages:'Irish, English',currency:'Euro'},
+      {name:'Italy',capital:'Rome',region:'europe',verified:true,colors:[['Green',33.33,'#16a34a'],['White',33.34,'#f8fafc'],['Red',33.33,'#ef4444']],languages:'Italian',currency:'Euro'},
+      {name:'Belgium',capital:'Brussels',region:'europe',verified:true,colors:[['Black',33.33,'#111827'],['Yellow',33.34,'#facc15'],['Red',33.33,'#dc2626']],languages:'Dutch, French, German',currency:'Euro'},
+      {name:'Germany',capital:'Berlin',region:'europe',verified:true,colors:[['Black',33.33,'#111827'],['Red',33.34,'#dc2626'],['Gold',33.33,'#facc15']],languages:'German',currency:'Euro'},
+      {name:'Netherlands',capital:'Amsterdam',region:'europe',verified:true,colors:[['Red',33.33,'#ef4444'],['White',33.34,'#f8fafc'],['Blue',33.33,'#2563eb']],languages:'Dutch',currency:'Euro'},
+      {name:'Romania',capital:'Bucharest',region:'europe',verified:true,colors:[['Blue',33.33,'#2563eb'],['Yellow',33.34,'#facc15'],['Red',33.33,'#dc2626']],languages:'Romanian',currency:'Leu'},
+      {name:'Ukraine',capital:'Kyiv',region:'europe',verified:true,colors:[['Blue',50,'#2563eb'],['Yellow',50,'#facc15']],languages:'Ukrainian',currency:'Hryvnia'},
+      {name:'Poland',capital:'Warsaw',region:'europe',verified:true,colors:[['White',50,'#f8fafc'],['Red',50,'#ef4444']],languages:'Polish',currency:'Zloty'},
+      {name:'Austria',capital:'Vienna',region:'europe',verified:true,colors:[['Red',66.67,'#dc2626'],['White',33.33,'#f8fafc']],languages:'German',currency:'Euro'},
+      {name:'Japan',capital:'Tokyo',region:'asia',verified:true,colors:[['White',87.5,'#f8fafc'],['Red',12.5,'#ef4444']],languages:'Japanese',currency:'Yen'},
+      {name:'Indonesia',capital:'Jakarta',region:'asia',verified:true,colors:[['Red',50,'#ef4444'],['White',50,'#f8fafc']],languages:'Indonesian',currency:'Rupiah'},
+      {name:'Bangladesh',capital:'Dhaka',region:'asia',verified:true,colors:[['Green',85,'#16a34a'],['Red',15,'#ef4444']],languages:'Bengali',currency:'Taka'},
+      {name:'South Korea',capital:'Seoul',region:'asia',verified:true,colors:[['White',86,'#f8fafc'],['Red',7,'#ef4444'],['Blue',7,'#2563eb']],languages:'Korean',currency:'Won'},
+      {name:'India',capital:'New Delhi',region:'asia',verified:true,colors:[['Saffron',33.33,'#f97316'],['White',33.34,'#f8fafc'],['Green',33.33,'#16a34a']],languages:'Hindi, English',currency:'Rupee'},
+      {name:'Nigeria',capital:'Abuja',region:'africa',verified:true,colors:[['Green',66.67,'#16a34a'],['White',33.33,'#f8fafc']],languages:'English',currency:'Naira'},
+      {name:'Ghana',capital:'Accra',region:'africa',verified:true,colors:[['Red',33.33,'#ef4444'],['Yellow',33.34,'#facc15'],['Green',33.33,'#16a34a']],languages:'English',currency:'Cedi'},
+      {name:'Sierra Leone',capital:'Freetown',region:'africa',verified:true,colors:[['Green',33.33,'#16a34a'],['White',33.34,'#f8fafc'],['Blue',33.33,'#2563eb']],languages:'English',currency:'Leone'},
+      {name:'Rwanda',capital:'Kigali',region:'africa',verified:true,colors:[['Blue',68,'#2563eb'],['Yellow',16,'#facc15'],['Green',16,'#16a34a']],languages:'Kinyarwanda, English, French',currency:'Franc'},
+      {name:'United States',capital:'Washington, D.C.',region:'americas',verified:true,colors:[['Red',42,'#ef4444'],['White',43,'#f8fafc'],['Blue',15,'#1d4ed8']],languages:'English (de facto)',currency:'US Dollar'},
+      {name:'Canada',capital:'Ottawa',region:'americas',verified:true,colors:[['Red',50,'#ef4444'],['White',50,'#f8fafc']],languages:'English, French',currency:'Canadian Dollar'},
+      {name:'Brazil',capital:'Brasilia',region:'americas',verified:true,colors:[['Green',70,'#16a34a'],['Yellow',16,'#facc15'],['Blue',10,'#2563eb'],['White',4,'#f8fafc']],languages:'Portuguese',currency:'Real'},
+      {name:'Argentina',capital:'Buenos Aires',region:'americas',verified:true,colors:[['Sky blue',66,'#60a5fa'],['White',34,'#f8fafc']],languages:'Spanish',currency:'Peso'},
+      {name:'Chile',capital:'Santiago',region:'americas',verified:true,colors:[['White',50,'#f8fafc'],['Red',35,'#ef4444'],['Blue',15,'#2563eb']],languages:'Spanish',currency:'Peso'},
+      {name:'Australia',capital:'Canberra',region:'oceania',verified:true,colors:[['Blue',80,'#1d4ed8'],['White',15,'#f8fafc'],['Red',5,'#ef4444']],languages:'English (de facto)',currency:'Australian Dollar'},
+      {name:'New Zealand',capital:'Wellington',region:'oceania',verified:true,colors:[['Blue',82,'#1d4ed8'],['White',13,'#f8fafc'],['Red',5,'#ef4444']],languages:'English, Maori, NZ Sign Language',currency:'NZ Dollar'}
+    ];
+    const atlasByName = new Map((window.VEXILLOPIE_ATLAS||[]).map(c=>[c.name,c]));
+    const countries = [...playableCountries.map(c=>({...atlasByName.get(c.name),...c,flag:atlasByName.get(c.name)?.flag||''})), ...(window.VEXILLOPIE_ATLAS||[]).filter(c=>!playableCountries.some(p=>p.name===c.name))];
+    const state = { mode:'choice', round:0, solved:0, correct:0, streak:0, current:null, previousName:null, last:null, roundSolved:false, history:[], hidden:new Set(), showPercent:false, firstHint:false };
+    const $ = id => document.getElementById(id);
+    const activeCountries = () => { const r=$('region').value; return countries.filter(c=>c.verified&&(r==='all'||c.region===r)); };
+    function current(){
+      if(!state.current){
+        const pool=activeCountries().filter(c=>c.name!==state.previousName);
+        state.current=shuffled(pool.length?pool:activeCountries())[0];
+      }
+      return state.current;
+    }
+    function shuffled(list){ return [...list].sort(()=>Math.random()-.5); }
+    function gradient(c){ let total=0; return 'conic-gradient(' + c.colors.map(x=>{ const a=total; total+=x[1]; return `${x[2]} ${a}% ${total}%`; }).join(',') + ')'; }
+    function renderChart(){ const c=current(); $('pie').style.background=gradient(c); $('pie').classList.toggle('donut',false); $('chartLabel').textContent=state.showPercent?'100%':'?'; $('legend').innerHTML=c.colors.map((x,i)=>`<span class="legend-item ${state.hidden.has(i)?'hidden':''}"><i class="swatch" style="background:${x[2]}"></i>${x[0]}${state.showPercent?` ${x[1]}%`:''}</span>`).join(''); }
+    function choices(){ const c=current(); const pool=shuffled(activeCountries().filter(x=>x.name!==c.name)).slice(0,3); return shuffled([c,...pool]); }
+    function renderAnswers(){ const area=$('answerArea'); if(state.roundSolved){ area.innerHTML=`<div class="typing"><button class="btn primary" id="nextRound">Next flag</button></div>`; $('nextRound').onclick=next; return; } if(state.mode==='typing'){ area.innerHTML=`<div class="typing"><input id="guess" autocomplete="off" placeholder="Type a country name…" /><button class="btn primary" id="submitGuess">Check</button></div>`; $('submitGuess').onclick=()=>check($('guess').value); $('guess').addEventListener('keydown',e=>{if(e.key==='Enter')check(e.target.value);}); } else { area.innerHTML=`<div class="answer-grid">${choices().map(c=>`<button class="answer" data-answer="${c.name}"><span>${c.name}</span><small>${c.region}</small></button>`).join('')}</div>`; area.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>check(b.dataset.answer)); } }
+    function render(){ const c=current(); $('roundNo').textContent=String(state.round+1).padStart(2,'0'); $('roundMeta').textContent=`${state.mode==='choice'?'Multiple choice':'Typing'} · ${c.verified?'Verified profile':'Atlas profile'}`; $('scoreChip').textContent=`${state.correct} correct`; $('streak').textContent=state.streak; $('totalScore').textContent=state.solved; $('accuracy').textContent=state.solved?Math.round(state.correct/state.solved*100)+'%':'—'; $('questionTitle').textContent=state.roundSolved?'That is '+c.name+'.':'Read the flag profile.'; $('questionHint').textContent=state.roundSolved?`${c.capital} · ${c.languages}`:'Choose the country whose flag matches the exact colour proportions shown above.'; renderChart(); renderAnswers(); }
+    function check(answer){ if(state.roundSolved)return; const c=current(); const ok=answer.trim().toLowerCase()===c.name.toLowerCase(); state.solved++; state.last=c; state.history.push(c); state.roundSolved=true; if(ok){state.correct++;state.streak++;}else state.streak=0; state.showPercent=true; render(); }
+    function next(){ state.previousName=state.current?.name||null; state.round++; state.current=null; state.last=null; state.roundSolved=false; state.showPercent=false; state.firstHint=false; state.hidden.clear(); render(); }
+    function hint(kind){ const c=current(); if(kind==='fifty'&&state.mode==='choice'){ const keep=c.name; const buttons=[...document.querySelectorAll('[data-answer]')]; shuffled(buttons.filter(b=>b.dataset.answer!==keep)).slice(0,2).forEach(b=>b.remove()); } if(kind==='percent'){state.showPercent=true;renderChart();} if(kind==='first'){ if(state.mode==='typing'){ $('questionHint').textContent=`First letter: ${c.name[0]}`; } else $('questionHint').textContent='First-letter hint is available in typing mode.'; } if(kind==='practice'){state.showPercent=true;renderChart();$('questionHint').textContent='Practice view: inspect the profile, then answer when ready.';} }
+    function renderAtlas(){ const q=$('search').value.toLowerCase(); $('countryGrid').innerHTML=countries.filter(c=>c.name.toLowerCase().includes(q)).map((c,i)=>{const colors=c.colors||[];return `<article class="country"><div class="country-top"><h3>${c.name}</h3><span class="chip">${c.verified?'Verified':'Atlas'}</span></div><p>${c.capital} · ${c.region}</p>${c.flag?`<img class="country-flag" src="${c.flag}" alt="Flag of ${c.name}" loading="lazy" />`:''}<div class="mini-bars">${colors.map(x=>`<span style="width:${x[1]}%;background:${x[2]}" title="${x[0]} ${x[1]}%"></span>`).join('')}</div><div class="legend">${colors.map(x=>`<span class="legend-item"><i class="swatch" style="background:${x[2]}"></i>${x[0]}</span>`).join('')}</div><button class="btn" data-country="${i}">Open atlas entry</button></article>`}).join('') || '<p class="round-meta">No country found.</p>'; $('countryGrid').querySelectorAll('[data-country]').forEach(b=>b.onclick=()=>openCountry(countries[Number(b.dataset.country)])); }
+    function openCountry(c){ const colors=c.colors||[]; $('modalTitle').textContent=c.name; $('modalFlag').src=c.flag||''; $('modalFlag').alt=`Flag of ${c.name}`; $('modalFlag').style.display=c.flag?'block':'none'; $('modalBars').innerHTML=colors.map(x=>`<span style="width:${x[1]}%;background:${x[2]}" title="${x[0]} ${x[1]}%"></span>`).join(''); $('modalFacts').innerHTML=`<div class="fact"><span>Official name</span><strong>${c.official||c.name}</strong></div><div class="fact"><span>Capital</span><strong>${c.capital}</strong></div><div class="fact"><span>Languages</span><strong>${c.languages}</strong></div><div class="fact"><span>Currency</span><strong>${c.currency}</strong></div><div class="fact"><span>ISO code</span><strong>${(c.code||'').toUpperCase()}</strong></div><div class="fact"><span>Profile</span><strong>${c.verified?'Verified for play':'Atlas entry'}</strong></div>`; $('modalNote').textContent=c.verified?'This profile is part of the verified starter set and can appear in gameplay.':'The flag and country facts are available offline in the atlas.'; $('modalBackdrop').classList.add('open'); }
+    document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;state.previousName=state.current?.name||null;state.round++;state.current=null;state.last=null;state.roundSolved=false;state.showPercent=false;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));render();});
+    document.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>hint(b.dataset.hint));
+    document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('gameView').style.display=b.dataset.view==='game'?'grid':'none';$('atlasView').classList.toggle('open',b.dataset.view==='atlas');if(b.dataset.view==='atlas')renderAtlas();});
+    $('newRoundBtn').onclick=next; $('backBtn').onclick=()=>{ if(state.history.length>1){state.history.pop();state.previousName=state.history.at(-1)?.name||null;state.current=null;state.roundSolved=false;state.showPercent=true;render();} }; $('region').onchange=()=>{state.round=0;state.previousName=null;state.current=null;state.last=null;state.roundSolved=false;render();}; $('search').oninput=renderAtlas; $('closeModal').onclick=()=>$('modalBackdrop').classList.remove('open'); $('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')e.currentTarget.classList.remove('open');}; $('shareBtn').onclick=async()=>{ const text=`VexilloPie streak: ${state.streak} · ${state.correct}/${state.solved} correct`; try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='Copied streak';setTimeout(()=>$('shareBtn').textContent='Share streak',1400);}catch{$('shareBtn').textContent=text;} }; $('theme').onchange=e=>{document.body.dataset.theme=e.target.value; if(e.target.value==='paper'){document.documentElement.style.setProperty('--bg','#e7ebf2');document.documentElement.style.setProperty('--text','#152033');document.documentElement.style.setProperty('--panel','#ffffff');document.documentElement.style.setProperty('--panel-2','#f4f6fb');document.documentElement.style.setProperty('--line','#c7cfde');}else{document.documentElement.style.setProperty('--bg','#0e111b');document.documentElement.style.setProperty('--text','#f4f7fb');document.documentElement.style.setProperty('--panel','#151a28');document.documentElement.style.setProperty('--line','#293247');}}; $('microSlices').onchange=()=>renderChart(); $('colorblind').onchange=e=>document.body.classList.toggle('colorblind',e.target.checked); $('menuBtn').onclick=()=>$('region').focus();
+    render(); renderAtlas();
+  </script>
+</body>
+</html>
